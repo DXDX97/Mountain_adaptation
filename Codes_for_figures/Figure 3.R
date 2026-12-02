@@ -131,7 +131,7 @@ dat$cell_n <- ave(rep(1L, nrow(dat)), key, FUN = length)
 TILES_PER_ROW <- 5L
 TILE_SIZE <- 0.185
 STEP_X <- 0.195
-STEP_Y <- 0.205
+STEP_Y <- 0.245
 LEFT_OFFSET <- -0.380
 TOP_OFFSET <- 0.165
 
@@ -214,28 +214,18 @@ p <- ggplot() +
     aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
     fill = "white",
     colour = "#000000",
-    size = 0.3
+    size = 0.2
   ) +
   
-  # small filled squares
-  geom_rect(
+  # Implemented: circles; Ex-ante: squares
+  geom_point(
     data = dat,
-    aes(
-      xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax,
-      fill = Score_label, linetype = Border_type
-    ),
-    colour = ifelse(
-      dat$Border_type == "Implemented",
-      "#795548",
-      "#4B5258"
-    ),
-    size = ifelse(
-      dat$Border_type == "Implemented",
-      0.55,
-      0.46
-    )
-    ) +
-  
+    aes(x = tile_x, y = tile_y, fill = Score_label, shape = Border_type),
+    colour = "#4B5258",
+    size = 4,
+    stroke = 0.35
+  ) +
+
   # measure ID inside each small square
   geom_text(
     data = dat,
@@ -271,15 +261,11 @@ p <- ggplot() +
     drop = FALSE
   ) +
   
-  scale_linetype_manual(
-    values = c(
-      "Implemented" = "solid",
-      "Ex-ante" = "22"
-    ),
-    name = "Evidence category",
-    drop = FALSE
+  scale_shape_manual(
+    values = c("Implemented" = 21, "Ex-ante" = 22),
+    name = "Evidence category", drop = FALSE
   ) +
-  
+
   scale_x_continuous(
     breaks = seq_along(outcomes)- 0.5,
     labels = column_labels,
@@ -307,9 +293,9 @@ p <- ggplot() +
       byrow = TRUE,
       keywidth = grid::unit(0.32, "cm"),
       keyheight = grid::unit(0.28, "cm"),
-      override.aes = list(linetype = "blank", colour = NA)
+      override.aes = list(shape = 22, colour = NA)
     ),
-    linetype = guide_legend(
+    shape = guide_legend(
       order = 2,
       nrow = 1,
       byrow = TRUE,
@@ -480,24 +466,27 @@ draw_page_left_legend <- function() {
   x <- draw_text_at(second_title, x0, y2, 9.2, "bold") + 1.6
 
   for (type in c("Implemented", "Ex-ante")) {
-    grid::grid.rect(
-      x = grid::unit(x + key_w / 2, "mm"),
-      y = grid::unit(y2, "mm"),
-      width = grid::unit(key_w, "mm"),
-      height = grid::unit(2.65, "mm"),
-      gp = grid::gpar(
-        fill = "white",
-        col = if (type == "Implemented") "#795548" else "#4B5258",
-        lwd = if (type == "Implemented") 1.3 else 0.9,
-        lty = if (type == "Implemented") "solid" else "22"
+    key_gp <- grid::gpar(fill = "white", col = "#4B5258", lwd = 1, lty = "solid")
+    if (type == "Implemented") {
+      grid::grid.circle(
+        x = grid::unit(x + key_w / 2, "mm"),
+        y = grid::unit(y2, "mm"),
+        r = grid::unit(1.325, "mm"), gp = key_gp
       )
-    )
+    } else {
+      grid::grid.rect(
+        x = grid::unit(x + key_w / 2, "mm"),
+        y = grid::unit(y2, "mm"),
+        width = grid::unit(2.65, "mm"),
+        height = grid::unit(2.65, "mm"), gp = key_gp
+      )
+    }
     x <- x + key_w + gap_after_key
     x <- draw_text_at(type, x, y2, second_size) + 2.2
   }
 
   # Note: IDs correspond to 01-84 numbered records in this dataset.
-  note <- "Numbers in squares indicate reference IDs."
+  note <- "Numbers in symbols indicate intervention IDs."
   note_size <- 8.4
   while (x + text_width_mm(note, note_size) > PAGE_W - 1 && note_size > 6.6) {
     note_size <- note_size - 0.2
